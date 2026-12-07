@@ -35,3 +35,25 @@ npx sanity dataset import seed/legal-pages.ndjson --dataset production --replace
 ## `cookie-banner.ndjson` — Bandeau cookies
 
 Crée le document `cookieBanner` (textes et boutons du bandeau). Importé le 2026-08-21.
+
+## `guides/` — Guides d'utilisation (/guide)
+
+Dossier d'import (`data.ndjson` + `files/`) qui crée :
+
+- `guidePage` : en-tête de l'index /guide et bloc « Une question ? » ;
+- `guide-parents` (/guide/parents) et `guide-professeurs` (/guide/professeurs) :
+  texte repris des PDF « Guide Utilisateur » et « Guide Professeur », avec le
+  PDF joint (bouton « Télécharger le PDF »).
+
+Le guide Administrateur n'est volontairement pas publié sur le site public.
+
+Import (à faire une fois la branche `feat/guide` mergée, ou avant : l'import ne
+dépend pas du schéma déployé) :
+
+```sh
+cd sanity
+nvm use
+npx sanity dataset import seed/guides --dataset production
+```
+
+Ajouter `--replace` pour ré-importer (écrase les textes modifiés dans le Studio !).
