@@ -227,10 +227,25 @@ export const structure: StructureResolver = (S) =>
             ]),
         ),
 
-      // ── Guide de l'adhérent ──────────────────────────────────────────────────
+      // ── Guides ───────────────────────────────────────────────────────────────
       S.listItem()
-        .title("Guide de l'adhérent")
-        .child(S.editor().schemaType('guidePage').documentId('guidePage')),
+        .title('Guides')
+        .child(
+          S.list()
+            .title('Guides')
+            .items([
+              S.listItem()
+                .title('Contenu de la page')
+                .child(S.editor().schemaType('guidePage').documentId('guidePage')),
+              S.listItem()
+                .title('Guides')
+                .child(
+                  S.documentTypeList('guide')
+                    .title('Guides')
+                    .defaultOrdering([{field: 'order', direction: 'asc'}]),
+                ),
+            ]),
+        ),
 
       // ── Contact ──────────────────────────────────────────────────────────────
       S.listItem()

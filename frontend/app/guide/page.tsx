@@ -1,188 +1,126 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, CaretDown } from '@phosphor-icons/react/ssr';
+import { ArrowRight, BookOpenText } from '@phosphor-icons/react/ssr';
 import { buildMetadata } from '@/lib/seo';
-import { JsonLd } from '@/components/json-ld';
+import {
+  GuideCta,
+  GuideFaq,
+  PdfDownloadLink,
+  type GuideCtaData,
+  type GuideFaqItem,
+} from '@/components/guide';
 import { PageHeader } from '@/components/page-header';
-import { PrintButton } from '@/components/print-button';
-import { RichContent, type RichBlock } from '@/components/rich-content';
-import { Card } from '@/components/ui/card';
+import { cardClass, cardHoverClass } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { sanityFetch } from '@/lib/sanity/live';
 import { guidePageQuery } from '@/lib/sanity/queries';
 
 const PATH = '/guide';
-const FALLBACK_TITLE = "Guide de l'adhérent";
-const FAQ_ID = 'questions-frequentes';
+const FALLBACK_TITLE = "Guides d'utilisation";
 
-type GuideSection = { _key: string; title?: string | null; body?: RichBlock[] | null };
-type GuideFaqItem = { _key: string; question?: string | null; answer?: string | null };
-
-type GuidePageDoc = {
-  eyebrow?: string | null;
+type GuideCard = {
+  _id: string;
+  audience?: string | null;
   title?: string | null;
+  slug: string;
   description?: string | null;
-  sections?: GuideSection[] | null;
-  faqTitle?: string | null;
-  faqItems?: GuideFaqItem[] | null;
-  ctaTitle?: string | null;
-  ctaText?: string | null;
-  ctaButtonLabel?: string | null;
-  ctaButtonUrl?: string | null;
-} | null;
+  pdfUrl?: string | null;
+  sectionCount?: number | null;
+};
 
-async function fetchGuide(): Promise<GuidePageDoc> {
+type GuideIndexData = {
+  page:
+    | (NonNullable<GuideCtaData> & {
+        eyebrow?: string | null;
+        title?: string | null;
+        description?: string | null;
+        readLabel?: string | null;
+        faqTitle?: string | null;
+        faqItems?: GuideFaqItem[] | null;
+      })
+    | null;
+  guides: GuideCard[];
+};
+
+async function fetchGuideIndex(): Promise<GuideIndexData> {
   const { data } = await sanityFetch({ query: guidePageQuery });
-  return data;
-}
-
-/** Stable, readable anchor (`#premiere-seance`) from a section title. */
-function slugify(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-/** Anchors must be unique on the page, even if two sections share a title. */
-function withAnchors(sections: GuideSection[]) {
-  const used = new Set<string>([FAQ_ID]);
-  return sections.map((section, i) => {
-    const base = slugify(section.title ?? '') || `section-${i + 1}`;
-    let id = base;
-    for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
-    used.add(id);
-    return { ...section, id };
-  });
+  return { page: data?.page ?? null, guides: data?.guides ?? [] };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const doc = await fetchGuide();
+  const { page } = await fetchGuideIndex();
   return buildMetadata({
-    title: doc?.title ?? FALLBACK_TITLE,
-    description: doc?.description ?? undefined,
+    title: page?.title ?? FALLBACK_TITLE,
+    description: page?.description ?? undefined,
     path: PATH,
   });
 }
 
-/** Guide de l'adhérent — contenu édité dans le Studio → Guide de l'adhérent. */
-export default async function GuidePage() {
-  const doc = await fetchGuide();
-  if (!doc) notFound();
+/** Index des guides — Studio → Guides. */
+export default async function GuideIndexPage() {
+  const { page, guides } = await fetchGuideIndex();
+  if (!page && guides.length === 0) notFound();
 
-  const title = doc.title || FALLBACK_TITLE;
-  const sections = withAnchors((doc.sections ?? []).filter((s) => s.title));
-  const faqItems = (doc.faqItems ?? []).filter((f) => f.question && f.answer);
-  const faqTitle = doc.faqTitle || 'Questions fréquentes';
-
-  const toc = [
-    ...sections.map((s) => ({ id: s.id, label: s.title as string })),
-    ...(faqItems.length > 0 ? [{ id: FAQ_ID, label: faqTitle }] : []),
-  ];
-
-  // Same questions as the visible accordion, so the rich result never drifts from the page.
-  const faqJsonLd =
-    faqItems.length > 0
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: faqItems.map((f) => ({
-            '@type': 'Question',
-            name: f.question,
-            acceptedAnswer: { '@type': 'Answer', text: f.answer },
-          })),
-        }
-      : null;
+  const title = page?.title || FALLBACK_TITLE;
+  const readLabel = page?.readLabel || 'Lire le guide';
 
   return (
     <>
-      {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
-
       <PageHeader
-        eyebrow={doc.eyebrow ?? undefined}
+        eyebrow={page?.eyebrow ?? undefined}
         title={title}
-        description={doc.description ?? undefined}
+        description={page?.description ?? undefined}
         crumbs={[{ href: PATH, label: title }]}
       />
 
       <section className="bg-background">
-        <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 md:grid-cols-12 md:px-6 md:py-20 print:block print:max-w-none print:px-0 print:py-4">
-          {toc.length > 1 && (
-            <aside className="md:col-span-4 lg:col-span-3 print:hidden">
-              <nav aria-label="Sommaire du guide" className="md:sticky md:top-28">
-                <p className="text-sm font-semibold">Sommaire</p>
-                <ol className="mt-4 space-y-1 border-l border-border">
-                  {toc.map((item) => (
-                    <li key={item.id}>
-                      <a
-                        href={`#${item.id}`}
-                        className="-ml-px block border-l border-transparent py-1.5 pl-4 text-sm text-muted-foreground transition-colors hover:border-brand-deep hover:text-foreground"
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-                <div className="mt-8">
-                  <PrintButton label="Imprimer le guide" />
-                </div>
-              </nav>
-            </aside>
+        <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-20">
+          {guides.length > 0 && (
+            <ul className="grid gap-6 md:grid-cols-2">
+              {guides.map((guide) => (
+                <li key={guide._id} className={cn(cardClass, cardHoverClass, 'p-8')}>
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand-deep">
+                      <BookOpenText className="size-5" />
+                    </span>
+                    {guide.audience ? (
+                      <span className="text-sm font-medium text-brand-deep">{guide.audience}</span>
+                    ) : null}
+                  </div>
+                  <h2 className="mt-5 text-2xl font-semibold">
+                    <Link href={`${PATH}/${guide.slug}`} className="hover:text-brand-deep">
+                      {guide.title}
+                    </Link>
+                  </h2>
+                  {guide.description ? (
+                    <p className="mt-3 leading-relaxed text-muted-foreground">{guide.description}</p>
+                  ) : null}
+                  {guide.sectionCount ? (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      {guide.sectionCount} étape{guide.sectionCount > 1 ? 's' : ''}
+                    </p>
+                  ) : null}
+                  <div className="mt-auto flex flex-wrap gap-3 pt-8">
+                    <Link href={`${PATH}/${guide.slug}`} className={buttonVariants()}>
+                      {readLabel}
+                      <ArrowRight />
+                    </Link>
+                    {guide.pdfUrl ? <PdfDownloadLink url={guide.pdfUrl} label="PDF" /> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
 
-          <div className={toc.length > 1 ? 'min-w-0 md:col-span-8 lg:col-span-9' : 'min-w-0 md:col-span-12'}>
-            {sections.map((section) => (
-              <article
-                key={section._key}
-                id={section.id}
-                className="scroll-mt-28 border-b border-border pb-12 [&:not(:first-child)]:pt-12 last:border-0 print:break-inside-avoid-page"
-              >
-                <h2 className="text-2xl font-semibold md:text-3xl">{section.title}</h2>
-                {section.body?.length ? (
-                  <div className="mt-6">
-                    <RichContent value={section.body} />
-                  </div>
-                ) : null}
-              </article>
-            ))}
+          {page?.faqItems?.length ? (
+            <div className="mx-auto mt-20 max-w-3xl">
+              <GuideFaq title={page.faqTitle || 'Questions fréquentes'} items={page.faqItems} />
+            </div>
+          ) : null}
 
-            {faqItems.length > 0 && (
-              <div id={FAQ_ID} className={`scroll-mt-28 ${sections.length > 0 ? 'mt-8 pt-12' : ''}`}>
-                <h2 className="text-2xl font-semibold md:text-3xl">{faqTitle}</h2>
-                <div className="mt-6 divide-y divide-border rounded-lg border border-border bg-card">
-                  {faqItems.map((item) => (
-                    <details key={item._key} className="group px-5">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium [&::-webkit-details-marker]:hidden">
-                        {item.question}
-                        <CaretDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180 print:hidden" />
-                      </summary>
-                      <p className="pb-5 leading-relaxed whitespace-pre-line text-muted-foreground">
-                        {item.answer}
-                      </p>
-                    </details>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {doc.ctaTitle && (
-              <Card className="mt-16 items-start gap-4 bg-brand-soft/40 p-8 print:hidden">
-                <h2 className="text-xl font-semibold md:text-2xl">{doc.ctaTitle}</h2>
-                {doc.ctaText ? (
-                  <p className="max-w-2xl leading-relaxed text-muted-foreground">{doc.ctaText}</p>
-                ) : null}
-                {doc.ctaButtonLabel && doc.ctaButtonUrl ? (
-                  <Link href={doc.ctaButtonUrl} className={buttonVariants({ size: 'lg' })}>
-                    {doc.ctaButtonLabel}
-                    <ArrowRight />
-                  </Link>
-                ) : null}
-              </Card>
-            )}
-          </div>
+          <GuideCta data={page} className="mx-auto mt-16 max-w-3xl" />
         </div>
       </section>
     </>
