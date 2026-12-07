@@ -53,7 +53,7 @@ dépend pas du schéma déployé) :
 ```sh
 cd sanity
 nvm use
-npx sanity dataset import seed/guides --dataset production
+npx sanity dataset import seed/guides/data.ndjson --dataset production
 ```
 
 Ajouter `--replace` pour ré-importer (écrase les textes modifiés dans le Studio !).
