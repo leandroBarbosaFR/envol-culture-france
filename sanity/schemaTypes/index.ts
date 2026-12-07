@@ -8,6 +8,8 @@ import {announcementBanner} from './documents/announcementBanner'
 import {contactPageForm} from './documents/contactPageForm'
 import {galeriePage} from './documents/galeriePage'
 import {galleryAlbum} from './documents/galleryAlbum'
+import {guide} from './documents/guide'
+import {guidePage} from './documents/guidePage'
 import {cookieBanner} from './documents/cookieBanner'
 import {contactPageInfo} from './documents/contactPageInfo'
 import {heroSection} from './documents/heroSection'
@@ -56,11 +58,13 @@ export const schemaTypes = [
   activitiesPage,
   actualitesPage,
   galeriePage,
+  guidePage,
   tarifsHorairesPage,
 
   // documents — collections
   activity,
   galleryAlbum,
+  guide,
   newsPost,
 
   // documents — global

@@ -48,12 +48,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ? new Date(data.galleryUpdatedAt)
     : now;
 
+  /*
+    /guide only renders once its content is published (it 404s otherwise), so
+    it is listed from the CMS rather than from STATIC_ROUTES — and dated from
+    the newest guide document, like the gallery above.
+  */
+  const guides: Entry[] = data?.guides ?? [];
+  const guideIndex = data?.guideIndexUpdatedAt
+    ? [
+        {
+          url: absoluteUrl('/guide'),
+          lastModified: new Date(data.guideIndexUpdatedAt),
+          changeFrequency: 'yearly' as const,
+          priority: 0.7,
+        },
+      ]
+    : [];
+
   return [
     ...STATIC_ROUTES.map((route) => ({
       url: absoluteUrl(route.path),
       lastModified: route.path === '/galerie' ? galleryUpdatedAt : now,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
+    })),
+    ...guideIndex,
+    ...guides.map((g) => ({
+      url: absoluteUrl(`/guide/${g.slug}`),
+      lastModified: new Date(g._updatedAt),
+      changeFrequency: 'yearly' as const,
+      priority: 0.6,
     })),
     ...activities.map((a) => ({
       url: absoluteUrl(`/activites/${a.slug}`),

@@ -163,7 +163,12 @@ export const sitemapQuery = groq`
       _updatedAt,
       "images": images[defined(asset)].asset->url
     },
-    "galleryUpdatedAt": *[_type == "galleryAlbum"] | order(_updatedAt desc) [0]._updatedAt
+    "galleryUpdatedAt": *[_type == "galleryAlbum"] | order(_updatedAt desc) [0]._updatedAt,
+    "guides": *[_type == "guide" && defined(slug.current)] {
+      "slug": slug.current,
+      _updatedAt
+    },
+    "guideIndexUpdatedAt": *[_type in ["guidePage", "guide"]] | order(_updatedAt desc) [0]._updatedAt
   }
 `;
 
@@ -387,6 +392,77 @@ export const tarifsHorairesPageQuery = groq`
     horairesDescription,
     horairesContent
   }
+`;
+
+// ── Guides — index (/guide) ─────────────────────────────────────────────────
+// Ordering shared by the index, the sitemap and the "other guides" links.
+const GUIDE_ORDER = 'order(coalesce(order, 999) asc, title asc)';
+
+const guideCtaProjection = `
+  ctaTitle,
+  ctaText,
+  ctaButtonLabel,
+  ctaButtonUrl
+`;
+
+export const guidePageQuery = groq`
+  {
+    "page": *[_type == "guidePage"][0] {
+      eyebrow,
+      title,
+      description,
+      readLabel,
+      faqTitle,
+      faqItems[] {
+        _key,
+        question,
+        answer
+      },
+      ${guideCtaProjection}
+    },
+    "guides": *[_type == "guide" && defined(slug.current)] | ${GUIDE_ORDER} {
+      _id,
+      audience,
+      title,
+      "slug": slug.current,
+      description,
+      "pdfUrl": pdf.asset->url,
+      "sectionCount": count(sections)
+    }
+  }
+`;
+
+// ── Guide par slug (/guide/[slug]) ──────────────────────────────────────────
+export const guideBySlugQuery = groq`
+  {
+    "guide": *[_type == "guide" && slug.current == $slug][0] {
+      audience,
+      title,
+      "slug": slug.current,
+      description,
+      "pdf": pdf.asset-> { url, originalFilename, size },
+      sections[] {
+        _key,
+        title,
+        body
+      }
+    },
+    "page": *[_type == "guidePage"][0] {
+      title,
+      ${guideCtaProjection}
+    },
+    "otherGuides": *[_type == "guide" && defined(slug.current) && slug.current != $slug]
+      | ${GUIDE_ORDER} {
+        audience,
+        title,
+        "slug": slug.current
+      }
+  }
+`;
+
+// ── Tous les slugs de guides (generateStaticParams) ─────────────────────────
+export const guideSlugsQuery = groq`
+  *[_type == "guide" && defined(slug.current)] { "slug": slug.current }
 `;
 
 // ── Horaires Page ────────────────────────────────────────────────────────────
