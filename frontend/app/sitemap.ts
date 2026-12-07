@@ -48,6 +48,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ? new Date(data.galleryUpdatedAt)
     : now;
 
+  /*
+    /guide only exists once the « Guide de l'adhérent » document is published
+    (the page 404s without it), so it is listed from the CMS rather than from
+    STATIC_ROUTES — and dated from that document, like the gallery above.
+  */
+  const guide = data?.guideUpdatedAt
+    ? [
+        {
+          url: absoluteUrl('/guide'),
+          lastModified: new Date(data.guideUpdatedAt),
+          changeFrequency: 'yearly' as const,
+          priority: 0.7,
+        },
+      ]
+    : [];
+
   return [
     ...STATIC_ROUTES.map((route) => ({
       url: absoluteUrl(route.path),
@@ -55,6 +71,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: route.changeFrequency,
       priority: route.priority,
     })),
+    ...guide,
     ...activities.map((a) => ({
       url: absoluteUrl(`/activites/${a.slug}`),
       lastModified: new Date(a._updatedAt),

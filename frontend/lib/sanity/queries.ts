@@ -163,7 +163,8 @@ export const sitemapQuery = groq`
       _updatedAt,
       "images": images[defined(asset)].asset->url
     },
-    "galleryUpdatedAt": *[_type == "galleryAlbum"] | order(_updatedAt desc) [0]._updatedAt
+    "galleryUpdatedAt": *[_type == "galleryAlbum"] | order(_updatedAt desc) [0]._updatedAt,
+    "guideUpdatedAt": *[_type == "guidePage"][0]._updatedAt
   }
 `;
 
@@ -386,6 +387,30 @@ export const tarifsHorairesPageQuery = groq`
     horairesTitle,
     horairesDescription,
     horairesContent
+  }
+`;
+
+// ── Guide de l'adhérent ─────────────────────────────────────────────────────
+export const guidePageQuery = groq`
+  *[_type == "guidePage"][0] {
+    eyebrow,
+    title,
+    description,
+    sections[] {
+      _key,
+      title,
+      body
+    },
+    faqTitle,
+    faqItems[] {
+      _key,
+      question,
+      answer
+    },
+    ctaTitle,
+    ctaText,
+    ctaButtonLabel,
+    ctaButtonUrl
   }
 `;
 

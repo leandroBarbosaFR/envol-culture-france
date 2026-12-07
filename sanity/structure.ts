@@ -227,6 +227,11 @@ export const structure: StructureResolver = (S) =>
             ]),
         ),
 
+      // ── Guide de l'adhérent ──────────────────────────────────────────────────
+      S.listItem()
+        .title("Guide de l'adhérent")
+        .child(S.editor().schemaType('guidePage').documentId('guidePage')),
+
       // ── Contact ──────────────────────────────────────────────────────────────
       S.listItem()
         .title('Contact')
